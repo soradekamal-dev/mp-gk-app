@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MP GK Master</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: linear-gradient(135deg, #0f172a, #1e1b4b); color: #fff; min-height: 100vh; display: flex; flex-direction: column; padding: 20px 16px; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .badge { background: rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); }
+  .score-box { font-size: 14px; font-weight: 700; color: #facc15; }
+  .progress-wrap { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-bottom: 22px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width 0.4s ease; }
+  .card { background: rgba(255,255,255,0.07); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 22px 18px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+  .q-num { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .question { font-size: 19px; font-weight: 700; line-height: 1.5; color: #f8fafc; }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .opt-btn { width: 100%; text-align: left; padding: 15px 18px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: #f1f5f9; font-size: 16px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .opt-btn:active { transform: scale(0.98); }
+  .opt-btn.correct { background: rgba(34,197,94,0.22); border-color: #22c55e; color: #86efac; font-weight: 700; }
+  .opt-btn.wrong { background: rgba(239,68,68,0.22); border-color: #ef4444; color: #fca5a5; }
+  .exp { display: none; margin-top: 16px; padding: 14px; border-radius: 12px; background: rgba(56,189,248,0.12); border-left: 4px solid #38bdf8; font-size: 14px; line-height: 1.5; color: #e2e8f0; }
+  .next-btn { display: none; width: 100%; margin-top: 18px; padding: 16px; border: none; border-radius: 14px; background: linear-gradient(90deg, #38bdf8, #6366f1); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px rgba(99,102,241,0.4); }
+  .result { display: none; text-align: center; margin-top: 40px; }
+  .result h1 { font-size: 28px; margin-bottom: 10px; color: #facc15; }
+  .result p { font-size: 18px; color: #cbd5e1; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+
+<div id="quiz-screen">
+  <div class="header">
+    <span class="badge">MP GK MASTER</span>
+    <span class="score-box">स्कोर: <span id="score">0</span></span>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+  <div class="card">
+    <div class="q-num" id="qnum">सवाल 1 / 10</div>
+    <div class="question" id="qtext">लोड हो रहा है...</div>
+  </div>
+  <div class="options" id="opts"></div>
+  <div class="exp" id="exp"></div>
+  <button class="next-btn" id="nextBtn" onclick="nextQ()">अगला सवाल ➔</button>
+</div>
+
+<div class="card result" id="result-screen">
+  <h1>क्विज़ पूरा हुआ! 🎉</h1>
+  <p id="final-score"></p>
+  <button class="next-btn" style="display:block;" onclick="restart()">दोबारा खेलें 🔄</button>
+</div>
+
+<script>
+const data = [
+  { q: "मध्य प्रदेश की राजधानी क्या है?", o: ["इंदौर", "भोपाल", "ग्वालियर", "जबलपुर"], a: 1, e: "भोपाल को 1 नवंबर 1956 को मध्य प्रदेश की राजधानी बनाया गया था।" },
+  { q: "मध्य प्रदेश की जीवन रेखा किस नदी को कहा जाता है?", o: ["चंबल", "ताप्ती", "नर्मदा", "बेतवा"], a: 2, e: "नर्मदा नदी अमरकंटक से निकलती है और मध्य प्रदेश की सबसे लंबी नदी है।" },
+  { q: "कान्हा किसली राष्ट्रीय उद्यान किस जिले में स्थित है?", o: ["मंडला", "शहडोल", "उमरिया", "सिवनी"], a: 0, e: "कान्हा किसली मध्य प्रदेश का सबसे बड़ा और पहला राष्ट्रीय उद्यान है।" },
+  { q: "मध्य प्रदेश का सबसे ऊँचा शिखर कौन सा है?", o: ["सिद्धबाबा", "धूपगढ़", "जानापाव", "सिगार"], a: 1, e: "धूपगढ़ (1,350 मीटर) सतपुड़ा पर्वत श्रेणी के पचमढ़ी में स्थित है।" },
+  { q: "खजुराहो के प्रसिद्ध मंदिर किस वंश के शासकों ने बनवाए थे?", o: ["परमार वंश", "चंदेल वंश", "सिंधिया वंश", "होलकर वंश"], a: 1, e: "चंदेल शासकों ने 950 से 1050 ईस्वी के बीच खजुराहो के मंदिर बनवाए थे।" },
+  { q: "साँची का स्तूप किस जिले में स्थित है?", o: ["विदिशा", "भोपाल", "रायसेन", "सीहोर"], a: 2, e: "सम्राट अशोक द्वारा बनवाया गया साँची स्तूप रायसेन जिले में है।" },
+  { q: "मध्य प्रदेश का 'मिनी मुंबई' किस शहर को कहा जाता है?", o: ["भोपाल", "इंदौर", "उज्जैन", "जबलपुर"], a: 1, e: "इंदौर मध्य प्रदेश की आर्थिक राजधानी है और इसे मिनी मुंबई कहा जाता है।" },
+  { q: "उज्जैन किस नदी के किनारे बसा हुआ है?", o: ["नर्मदा", "क्षिप्रा", "सोन", "कालीसिंध"], a: 1, e: "उज्जैन क्षिप्रा नदी के तट पर बसा है, जहाँ हर 12 साल में सिंहस्थ कुंभ लगता है।" },
+  { q: "मध्य प्रदेश का राजकीय पशु कौन सा है?", o: ["बाघ", "बारहसिंगा", "हिरण", "नीलगाय"], a: 1, e: "ब्रेडरी प्रजाति का बारहसिंगा मध्य प्रदेश का राजकीय पशु है।" },
+  { q: "भीमबेटका की गुफाएँ किसके लिए प्रसिद्ध हैं?", o: ["बौद्ध स्तूप", "शैलचित्र (Rock Paintings)", "जैन मंदिर", "किले"], a: 1, e: "भीमबेटका प्रागैतिहासिक काल के शैलचित्रों के लिए विश्व प्रसिद्ध है।" }
+];
+
+let idx = 0, score = 0, answered = false;
+
+function loadQ() {
+  answered = false;
+  const item = data[idx];
+  document.getElementById("qnum").innerText = `सवाल ${idx + 1} / ${data.length}`;
+  document.getElementById("qtext").innerText = item.q;
+  document.getElementById("pbar").style.width = `${((idx) / data.length) * 100}%`;
+  document.getElementById("exp").style.display = "none";
+  document.getElementById("nextBtn").style.display = "none";
+  const optsDiv = document.getElementById("opts");
+  optsDiv.innerHTML = "";
+  item.o.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.innerText = opt;
+    btn.onclick = () => checkAns(i, btn);
+    optsDiv.appendChild(btn);
+  });
+}
+
+function checkAns(i, btn) {
+  if (answered) return;
+  answered = true;
+  const item = data[idx];
+  const allBtns = document.querySelectorAll(".opt-btn");
+  if (i === item.a) {
+    btn.classList.add("correct");
+    score++;
+    document.getElementById("score").innerText = score;
+  } else {
+    btn.classList.add("wrong");
+    allBtns[item.a].classList.add("correct");
+  }
+  const exp = document.getElementById("exp");
+  exp.innerText = "💡 " + item.e;
+  exp.style.display = "block";
+  document.getElementById("nextBtn").style.display = "block";
+}
+
+function nextQ() {
+  idx++;
+  if (idx < data.length) { loadQ(); }
+  else {
+    document.getElementById("quiz-screen").style.display = "none";
+    document.getElementById("result-screen").style.display = "block";
+    document.getElementById("final-score").innerText = `आपने ${data.length} में से ${score} सही जवाब दिए!`;
+  }
+}
+
+function restart() {
+  idx = 0; score = 0;
+  document.getElementById("score").innerText = 0;
+  document.getElementById("result-screen").style.display = "none";
+  document.getElementById("quiz-screen").style.display = "block";
+  loadQ();
+}
+
+loadQ();
+</script>
+</body>
+</html>
